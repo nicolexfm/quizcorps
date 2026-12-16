@@ -1,0 +1,95 @@
+/* Shared look: fonts, colors and buttons. */
+@font-face { font-family: 'Archivo'; src: url(/fonts/archivo-500.woff2); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Archivo'; src: url(/fonts/archivo-700.woff2); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Archivo'; src: url(/fonts/archivo-800.woff2); font-weight: 800; font-display: swap; }
+@font-face { font-family: 'Armenian'; src: url(/fonts/armenian-400.woff2); font-weight: 500; font-display: swap; unicode-range: U+0530-058F, U+FB13-FB17; }
+@font-face { font-family: 'Armenian'; src: url(/fonts/armenian-700.woff2); font-weight: 700; font-display: swap; unicode-range: U+0530-058F, U+FB13-FB17; }
+@font-face { font-family: 'Armenian'; src: url(/fonts/armenian-900.woff2); font-weight: 800; font-display: swap; unicode-range: U+0530-058F, U+FB13-FB17; }
+
+/* The look. Each answer color (c0 to c3) has a background, text, border and shape color. */
+:root {
+  --bg: #EFE9DC; --fg: #191919; --panel: #E1D9C8; --line: #8F887B; --key: #E9B12F; --key-fg: #191919; --quiet: #57534B; --tint: 25 25 25; --card: #FBF8F1; --gold-text: #9A6F08;
+  --b0: #C8371F; --t0: #fff; --e0: #C8371F; --n0: #fff;  --b1: #E9B12F; --t1: #191919; --e1: #E9B12F; --n1: #191919;
+  --b2: #2C4DB8; --t2: #fff; --e2: #2C4DB8; --n2: #fff;  --b3: #191919; --t3: #F4EFE4; --e3: #191919; --n3: #F4EFE4;
+}
+/* Background colors a host can pick for their quiz */
+/* Cream is the house look. The dark colors flip the text, the fourth answer box and the overlays. */
+[data-color=cream] { --bg: #EFE9DC; --panel: #E1D9C8; --line: #8F887B; }
+[data-color=ink], [data-color=navy], [data-color=forest], [data-color=plum], [data-color=slate] { --fg: #F4EFE4; --quiet: #C9C3B6; --tint: 255 255 255; --card: #F4EFE4; --gold-text: #E9B12F; --b3: #EFE9DC; --t3: #191919; --e3: #EFE9DC; --n3: #191919; }
+[data-color=ink] { --bg: #191919; --panel: #2A2A2A; --line: #77736B; } [data-color=navy] { --bg: #141D36; --panel: #233054; --line: #6F7CA3; } [data-color=forest] { --bg: #10302A; --panel: #1D473F; --line: #6B958B; }
+[data-color=plum] { --bg: #301A36; --panel: #482B50; --line: #94779C; } [data-color=slate] { --bg: #2C343F; --panel: #414B59; --line: #8D98A8; }
+
+.c0 { background: var(--b0); color: var(--t0); border-color: var(--e0); --n: var(--n0); }
+.c1 { background: var(--b1); color: var(--t1); border-color: var(--e1); --n: var(--n1); }
+.c2 { background: var(--b2); color: var(--t2); border-color: var(--e2); --n: var(--n2); }
+.c3 { background: var(--b3); color: var(--t3); border-color: var(--e3); --n: var(--n3); }
+
+.badge { flex: none; display: inline-flex; width: 1em; height: 1em; } .badge svg { width: 100%; height: 100%; fill: var(--n); }
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100dvh; background: var(--bg); color: var(--fg); font: 500 16px/1.4 'Archivo', 'Armenian', 'Helvetica Neue', Arial, sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button, select, label { cursor: pointer; touch-action: manipulation; }
+button:disabled { opacity: .45; cursor: default; }
+a { color: inherit; }
+img { max-width: 100%; }
+h1, h2, p { margin: 0; }
+b, strong { font-weight: 700; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--key); outline-offset: 3px; }
+.big { font-weight: 800; line-height: 1.08; letter-spacing: -.015em; }
+
+.btn { min-height: 46px; padding: 0 18px; border: 1.5px solid var(--line); border-radius: 4px; background: transparent; color: inherit; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
+.btn.gold { background: var(--key); border-color: var(--key); color: var(--key-fg); }
+.btn:hover:not(:disabled) { border-color: var(--fg); }
+
+dialog { max-width: min(540px, calc(100vw - 32px)); padding: 26px; border: 0; border-radius: 6px; background: var(--bg); color: var(--fg); box-shadow: 0 0 0 1.5px var(--line), 0 20px 60px rgb(0 0 0 / .5); }
+dialog::backdrop { background: rgb(10 10 14 / .6); }
+dialog h2 { font-size: 28px; margin-bottom: 12px; }
+dialog .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+@keyframes bob { 50% { transform: translateY(-4%); } }
+@keyframes dance { 0%, 100% { transform: rotate(-6deg); } 50% { transform: translateY(-12%) rotate(6deg); } }
+@keyframes pop { from { transform: scale(.7); opacity: 0; } }
+.bob { animation: bob 2s ease-in-out infinite; }
+.dance { animation: dance .9s ease-in-out infinite; }
+.sulk { transform: translateY(5%) rotate(-5deg); }
+.pop { animation: pop .35s cubic-bezier(.2, .8, .2, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .fx { display: none !important; }
+}
+
+/* Waiting room walls */
+.wall { display: grid; } .tile { aspect-ratio: 1; overflow: hidden; } .tile svg { display: block; width: 100%; height: 100%; fill: var(--t, currentColor); transition: transform 1.2s cubic-bezier(.5, 0, .2, 1); }
+input[type=range] { appearance: none; background: transparent; cursor: pointer; } input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--line); } input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line); }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 28px; height: 28px; margin-top: -11px; border: 4px solid var(--bg); border-radius: 50%; background: var(--key); box-shadow: 0 0 0 2px var(--key); } input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 4px solid var(--bg); border-radius: 50%; background: var(--key); box-shadow: 0 0 0 2px var(--key); }
+
+/* A faint, slowly drifting pattern behind every page, so plain screens never feel empty.
+   It's one layer moved by the graphics chip, so it costs very little battery. */
+body { isolation: isolate; }
+body::before { content: ''; position: fixed; inset: -240px 0 0 -240px; z-index: -1; pointer-events: none; opacity: .035;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='%23191919'%3E%3Cpath d='M0 0h40a40 40 0 0 1-40 40z'/%3E%3Cpath d='M120 20l24 40h-48z'/%3E%3Crect x='190' y='18' width='30' height='30'/%3E%3Cpath d='M40 120h10v-10h10v10h10v10h-10v10h-10v-10h-10z'/%3E%3Ccircle cx='170' cy='130' r='18'/%3E%3Cpath d='M240 200v40h-40a40 40 0 0 1 40-40z'/%3E%3Cpath d='M70 190l30 30H70z'/%3E%3Crect x='130' y='200' width='40' height='8'/%3E%3C/svg%3E") 0 0 / 240px 240px;
+  animation: drift-bg 140s linear infinite; will-change: transform; }
+body[data-color]:not([data-color=cream])::before { filter: invert(1); }
+@keyframes drift-bg { to { transform: translate(240px, 240px); } }
+@media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
+
+/* Buttons and boxes answer the touch: a quick press, a soft hover. */
+button, .btn, input, .dd, textarea { transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, transform .12s ease, opacity .25s ease; }
+button:active:not(:disabled), .btn:active:not(:disabled) { transform: scale(.97); }
+.btn { border-radius: 6px; } .btn:hover:not(:disabled):not(.gold) { background: rgb(var(--tint) / .06); } .btn.gold:hover:not(:disabled) { filter: brightness(1.07); }
+:focus-visible { outline: 3px solid rgb(128 160 255 / .8); outline-offset: 2px; }
+dialog[open] { animation: rise .26s cubic-bezier(.2, .8, .2, 1); } dialog[open]::backdrop { animation: fade .26s ease; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px) scale(.98); } } @keyframes fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+label.btn { position: relative; overflow: hidden; }
+
+/* The logo: the Q-and-stopwatch mark, then the name with its Q and C in the mark's colors */
+.logo-mark { display: inline-flex; align-items: center; gap: .3em; font-weight: 800; letter-spacing: -.03em; line-height: 1; white-space: nowrap; color: var(--fg); }
+.logo-mark .mark { flex: none; height: 1em; width: auto; aspect-ratio: 168 / 100; } .logo-mark .lq { color: #C8371F; } .logo-mark .lc { color: var(--gold-text); }
+.brand { display: flex; } .brand .logo-mark { font-size: inherit; }
+/* Text over a photo background is always light, whatever the color */
+.stage:has(> .bg .shade) { --fg: #F4EFE4; --quiet: #C9C3B6; --tint: 255 255 255; --gold-text: #E9B12F; --b3: #EFE9DC; --t3: #191919; --e3: #EFE9DC; --n3: #191919; }

@@ -1,0 +1,12 @@
+/* The page around the big screen */
+body { overflow-x: hidden; }
+.hostpage { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; }
+.hostpage .stagebox { width: min(100vw, calc((100dvh - 64px) * 16 / 9)); }
+.controls { width: 100%; min-height: 64px; padding: 8px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; border-top: 1.5px solid var(--panel); }
+.controls .space { flex: 1; } .controls .btn { padding: 0 12px; font-size: 15px; } .controls .gold { min-width: 150px; font-size: 18px; }
+.controls .btn[aria-pressed=true] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.lost { position: fixed; inset: 0 0 auto; padding: 10px; background: var(--key); color: var(--key-fg); text-align: center; font-weight: 700; z-index: 5; }
+.note { margin: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start; } .note h1 { font-size: 56px; }
+.review { display: flex; flex-direction: column; gap: 8px; max-height: 50vh; overflow: auto; }
+.review div { display: flex; align-items: center; gap: 8px; } .review span { flex: 1; overflow-wrap: anywhere; }
+dialog .qr { width: 220px; display: block; margin: 14px 0; background: #fff; }
