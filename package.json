@@ -1,0 +1,10 @@
+{
+  "name": "quizcorps",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Live quiz game: make a quiz, put it on the big screen, kids play on their own devices",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "bots": "node tools/bots.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "express": "^5.0.0", "qrcode": "^1.5.4", "ws": "^8.18.0" }
+}
