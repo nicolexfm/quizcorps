@@ -64,7 +64,10 @@ export function resultsScreen(stage, p, q, r) {
     const body = [label('The answer'), card(null, main, r.got), ...(others(stage, p, groups, 'answers') || [])];
     side = t === 'zoom' && q.pic ? [h('div', { class: 'rzoom' }, h('img', { src: q.pic, alt: 'The full picture' }), h('div', { class: 'col' }, body))] : body;
   }
-  if (t === 'slider') side = [h('div', { class: 'rslider-top' }, label('The answer'), h('span', { class: 'big' }, String(r.answer)), h('span', { class: 'rnote' }, `${people(r.dots.filter((d) => d === r.answer).length)} said exactly ${r.answer}`)), dotPlot(p, r)];
+  if (t === 'slider') {   // laid out like the other questions: the answer in its card with how many said exactly that, then the dots
+    const exact = r.dots.filter((d) => d === r.answer).length;
+    side = [label('The answer'), card(null, String(r.answer), exact, false), r.room ? note('Everyone inside the shaded band was close enough to score.') : null, dotPlot(p, r)];
+  }
   if (t === 'puzzle') {
     side = [label('The right order'), h('div', { class: 'rlist' }, p.opts.map((_, k) => k).map((k) => rowOf(r.order[k], k)))];
     if (r.count) side.push(note(`Most people had ${r.usual} of ${r.size} in the right place.`));

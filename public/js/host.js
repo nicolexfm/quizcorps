@@ -83,20 +83,27 @@ function guy(p, tag = true) {
 // Someone tapped a move on their phone. If their character isn't on stage, it pops up from the bottom.
 function act(id, move) {
   const p = v?.players.find((x) => x.id === id); if (!p) return;
-  let el = people.get(id);
+  let el = people.get(id); let wait = 0;
   if (!el?.isConnected) {
     if (['lobby', 'podium'].includes(v.phase)) return;          // everyone who fits is already on stage
     // Five places along the bottom, between the answer count and the join code.
     const spot = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5).find((n) => !floats.querySelector(`[data-spot="${n}"]`)); if (spot === undefined) return;
     el = h('div', { class: 'guy visitor', 'data-spot': String(spot), style: { left: 18 + spot * 8 + 'cqw' } }, h('div', { class: 'body' }, h('img', { src: critter(p.kind, 'cheer'), alt: '' })), h('span', { class: 'tag' }, p.name));
-    floats.append(el); people.set(id, el); const me = el; setTimeout(() => { me.remove(); if (people.get(id) === me) people.delete(id); }, 2600);
+    floats.append(el); people.set(id, el); play(el, [{ transform: 'translateY(13cqw)' }, { transform: 'none' }], 420);
+    wait = 400;                                                  // the first move waits until they've popped up, so it isn't missed
   }
+  // They stay while the player keeps tapping, then slip away a couple of seconds after the last one.
+  const me = el; if (me.classList.contains('visitor')) { clearTimeout(me.away); me.away = setTimeout(() => { play(me, [{ transform: 'none' }, { transform: 'translateY(13cqw)' }], 420, { fill: 'forwards' }).finished.then(() => { me.remove(); if (people.get(id) === me) people.delete(id); }, () => me.remove()); }, wait + 2200); }
+  if (wait) { setTimeout(() => move_(el, move), wait); return; }
+  move_(el, move);
+}
+function move_(el, move) {
   const body = el.querySelector('.body');
   if (move === 'spin') play(body, [{ rotate: '0deg' }, { rotate: '360deg' }], 800);
   else if (move === 'shake') play(body, [{ rotate: '0deg' }, { rotate: '-14deg' }, { rotate: '12deg' }, { rotate: '-8deg' }, { rotate: '0deg' }], 650, { easing: 'ease-in-out' });
   else play(body, [{ translate: '0 0', easing: 'cubic-bezier(.2, .7, .4, 1)' }, { translate: '0 -60%', easing: 'cubic-bezier(.6, 0, .8, .4)' }, { translate: '0 0' }], 650);
   if (move === 'confetti') { const bits = h('div', { class: 'burst fx' }, Array.from({ length: 14 }, (_, i) => h('i', { style: { '--a': i * 26 + 'deg', background: ['#C8371F', '#E9B12F', '#5B7BE8', '#EFE9DC'][i % 4] } }))); el.append(bits); setTimeout(() => bits.remove(), 1000); }
-  if (v.phase === 'lobby') sfx.pop();                          // quiet during the game: only the waiting room makes a sound
+  if (v?.phase === 'lobby') sfx.pop();                          // quiet during the game: only the waiting room makes a sound
 }
 
 function lobby() {

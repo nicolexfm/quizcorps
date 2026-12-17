@@ -118,8 +118,8 @@ const HOW = {
   typeanswer: "Type the answer players need. Add other spellings that should also count. Capitals, accents and punctuation don't matter.", slider: 'Type the two ends, drag the marker to the right answer, and choose how close counts.',
   puzzle: 'Type the items in the right order. Players get them mixed up.', match: 'Type each pair. Players get the right side mixed up and match them again.',
   pin: 'Add a picture, then mark the right spot: an oval, a box, or draw your own shape.', sound: 'Add a short sound clip, then tick the right answer.', zoom: 'Add a picture and type the answer. The picture starts zoomed in and slowly zooms out.',
-  tug: 'Teams pull the rope with right answers. In a solo game, players get new teams just for this question.', poll: 'No right answer. Everyone sees how the room voted.', wordcloud: 'Each player sends up to 3 words.',
-  scale: 'Players pick 1 to 5. Name the two ends.', ranking: 'Players put the items in their own order.', qa: 'Players send questions and vote for the best ones.', info: 'A slide to read together. No answers.'
+  tug: 'Teams pull the rope with right answers. In a solo game, players get new teams just for this question.', poll: 'No right answer. Everyone sees how the room voted.', wordcloud: 'Players send as many words as they like. Click a word on the big screen to take it off.',
+  scale: 'Players pick 1 to 5. Name the two ends.', ranking: 'Players put the items in their own order.', qa: 'Players send as many questions as they like and vote for the best ones. Click one on the big screen to take it off.', info: 'A slide to read together. No answers.'
 };
 let lastAt = -1;
 function drawMid() {

@@ -149,6 +149,8 @@ export function checkQuiz(text) {
       out.right = (Array.isArray(q.right) ? q.right : Number.isInteger(q.correct) && q.correct >= 0 ? [q.correct] : []).filter((x) => Number.isInteger(x) && x >= 0 && x < 4); if (!RULES[out.rule]) out.rule = 'all';
       out.images = (Array.isArray(q.images) ? q.images : []).slice(0, 4).map((x) => ({ src: media(x?.src, 'image'), ratio: Number(x?.ratio) > 0 ? Number(x.ratio) : 1.5 })).filter((x) => x.src); out.body = String(out.body).slice(0, LONGEST.info);
       out.prompts = out.type === 'match' ? [0, 1, 2, 3].map((i) => { const x = q.prompts?.[i] || {}; return { text: String(x.text || '').slice(0, LONGEST.answer), pic: media(x.pic, 'image'), small: media(x.small, 'image'), ratio: Number(x.ratio) > 0 ? Number(x.ratio) : 1 }; }) : [];
+      if (Number(q.pinW) > 0 && Number(q.pinH) > 0) { out.pinW = Math.min(50, Number(q.pinW)); out.pinH = Math.min(50, Number(q.pinH)); }   // the size of an oval or box area
+      if (Array.isArray(q.pinPoly)) out.pinPoly = q.pinPoly.slice(0, 120).filter((x) => Array.isArray(x) && x.every((n) => Number.isFinite(+n))).map(([x, y]) => [+x, +y]);   // a drawn area
       out.photo = media(q.photo, 'image'); out.pic = media(q.pic, 'image'); out.sound = media(q.sound, 'audio');
       return out;
     })

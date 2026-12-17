@@ -93,7 +93,7 @@ function draw() {
   // The game started while they were still designing: keep what they have and join in.
   if (editing && phase !== 'lobby') saveCharacter();
   // Only rebuild the screen when something really changed, so typing is never interrupted.
-  const key = [phase, q?.at, me.done && v.sent === undefined, me.bet, me.kind, phase === 'ask' ? '' : me.score, v.teams, me.team, phase === 'ask' && v.sent >= 3, phase === 'lobby' && !!editing].join('|');
+  const key = [phase, q?.at, me.done && v.sent === undefined, me.bet, me.kind, me.name, phase === 'ask' ? '' : me.score, v.teams, me.team, phase === 'ask' && v.sent >= 50, phase === 'lobby' && !!editing].join('|');
   if ($('.lost')?.dataset.host) banner('');
   if (!v.hostOn) { banner('The host dropped out. The game is paused until they are back.'); $('.lost').dataset.host = '1'; }
   runBar();
@@ -103,14 +103,17 @@ function draw() {
   document.body.className = phase === 'reveal' && q.scored ? (me.mark > 0 ? 'good' : 'bad') : '';
   const top = h('div', { class: 'me' }, h('img', { src: critter(me.kind), alt: '' }), h('span', { class: 'nm' }, me.name), me.teamName && h('span', { class: 'team', style: { background: TEAM_COLORS[me.team] } }, me.teamName), phase !== 'lobby' && h('span', { class: 'pts' }, fmt(me.score)), h('button', { type: 'button', class: 'leave', onclick: leave }, 'Leave'));
   const hello = note && h('div', { class: 'welcome', role: 'status' }, note); if (note) setTimeout(() => { note = ''; hello.remove(); }, 6000);
-  show(h('div', { class: 'play' + (phase === 'ask' || phase === 'bet' ? ' asking' : '') }, phase === 'lobby' && editing ? null : top, hello, h('div', { class: 'fill' }, screen())));
+  show(h('div', { class: 'play' + (phase === 'ask' || phase === 'bet' ? ' asking' : '') + (phase === 'lobby' ? ' lobbyfit' : '') }, phase === 'lobby' && editing ? null : top, hello, h('div', { class: 'fill' }, screen())));
   timing = ''; runBar(); if (v.sent !== undefined) extras(); if (phase === 'lobby') others();
 }
 
 // ---------- the character window ----------
 // Changes stay here until they press Save (or the game starts).
 let tab = 0;
-function saveCharacter() { const kind = editing; editing = null; store.set('quizcorps-kind', kind); v.me.kind = kind; net.send({ t: 'kind', kind }); }
+function saveCharacter(name) {
+  const kind = editing; editing = null; store.set('quizcorps-kind', kind); v.me.kind = kind; net.send({ t: 'kind', kind });
+  name = (name || '').trim(); if (name && name !== v.me.name && v.phase === 'lobby') { store.set('quizcorps-name', name); v.me.name = name; net.send({ t: 'name', name }); }   // only before the game starts
+}
 function studio() {
   const look = h('img', { class: 'bob', alt: 'Your character' }); const picks = h('div', { class: 'picks' }); const start = v.me.kind; const fresh = !store.get('quizcorps-made');
   const tabs = ['Animal', 'Color', 'Extra'].map((t, i) => h('button', { type: 'button', onclick: () => { tab = i; fill(); enter(picks, 0, 8); } }, t));
@@ -120,8 +123,11 @@ function studio() {
     picks.replaceChildren(...choices.map(([k, n]) => { const x = part.slice(); x[tab] = k; return h('button', { type: 'button', 'aria-label': n, 'aria-pressed': part[tab] === k, onclick: () => { editing = x.join('.'); fill(); pop(look); } }, h('img', { src: critter(x.join('.')), alt: '' })); }));
   };
   fill();
+  // Your name can change too, but only while you're waiting for the game to start.
+  const nameBox = h('input', { class: 'typebox namebox', maxlength: 14, value: v.me.name, autocomplete: 'off', 'aria-label': 'Your name' });
+  const nameRow = v.phase === 'lobby' ? h('label', { class: 'namerow' }, h('span', {}, 'Your name'), nameBox) : null;
   return h('div', { class: 'studio' }, h('div', { class: 'pq' }, fresh ? 'Design your character' : 'Change your character'), h('div', { class: 'star' }, look), h('div', { class: 'seg', role: 'group', 'aria-label': 'What to change' }, tabs), picks,
-    h('div', { class: 'saves' }, h('button', { type: 'button', class: 'send big', onclick: () => { store.set('quizcorps-made', true); saveCharacter(); draw(); } }, fresh ? 'Save and go to the lobby' : 'Save changes'), !fresh && h('button', { type: 'button', class: 'btn', onclick: () => { editing = null; v.me.kind = start; draw(); } }, 'Cancel')));
+    nameRow, h('div', { class: 'saves' }, h('button', { type: 'button', class: 'send big', onclick: () => { store.set('quizcorps-made', true); saveCharacter(nameBox.value); draw(); } }, fresh ? 'Save and go to the lobby' : 'Save changes'), !fresh && h('button', { type: 'button', class: 'btn', onclick: () => { editing = null; v.me.kind = start; draw(); } }, 'Cancel')));
 }
 
 // ---------- the waiting lobby ----------
@@ -131,7 +137,7 @@ function waiting() {
   return h('div', { class: 'waiting' },
     h('div', { class: 'scene1' }, wall(7, 6, 'bluewall'), h('div', { class: 'sun' }), h('div', { class: 'drift fx', 'aria-hidden': 'true' }, Array.from({ length: 9 }, (_, i) => h('i', { class: `d${i % 4}`, style: { left: 4 + i * 11 + '%', 'animation-duration': 7 + ((i * 5) % 6) + 's', 'animation-delay': -i * 1.7 + 's' } }))), h('div', { class: 'star' }, h('img', { class: 'bob', src: critter(v.me.kind), alt: 'Your character' })), h('div', { class: 'plinth' }, h('span', { class: 'big' }, v.me.name))),
     h('div', { class: 'status' }, h('b', {}, "You're in"), h('span', { class: 'breathe' }, 'Waiting for the host to start')), moves(), tip,
-    h('div', { class: 'others', id: 'others' }), h('button', { type: 'button', class: 'btn', onclick: () => { editing = v.me.kind; draw(); } }, 'Change character'));
+    h('div', { class: 'others', id: 'others' }), h('button', { type: 'button', class: 'btn', onclick: () => { editing = v.me.kind; draw(); } }, 'Change name or character'));
 }
 let crowdNow = '';
 function others() {
@@ -152,13 +158,12 @@ function screen() {
     return h('div', { class: 'pad' }, h('div', { class: 'pq l' }, 'How many points will you bet? Get it right to win them. Get it wrong and you lose them.'), bar(), out, r, h('div', { class: 'ends' }, h('span', {}, '0'), h('span', {}, fmt(me.maxBet))), h('button', { type: 'button', class: 'send big', onclick: () => sendNow({ t: 'bet', n: q.n, v: Number(r.value) }) }, 'Place bet'));
   }
   if (phase === 'ask') {
-    if (v.sent >= 3 && q.type === 'wordcloud') return say('All sent', 'Look at the big screen');
     if (me.done && v.sent === undefined) {
       // Show what they picked, in its own color and shape, so the wait feels like part of the game.
       const picks = mine?.n === q.n && q.opts?.length && (Array.isArray(mine.v) ? mine.v : [mine.v]).filter((i) => Number.isInteger(i) && q.opts[i] !== undefined);
       return say('Locked in', 'Waiting for the others', 'happy', 'bob', picks?.length ? h('div', { class: 'picked' }, picks.map((i) => h('div', { class: `choice c${i}` }, badge(i), h('span', { class: 'tx' }, q.opts[i])))) : null);
     }
-    return [h('div', { class: 'pq' + (q.text.length > 160 ? ' xl' : q.text.length > 70 ? ' l' : '') }, q.text), bar(), v.sent >= 3 ? h('p', { class: 'hint' }, "You've sent 3. Vote for the ones you like.") : answerPad(q, answer, picture), h('div', { class: 'votes', id: 'extras' })];
+    return [h('div', { class: 'pq' + (q.text.length > 160 ? ' xl' : q.text.length > 70 ? ' l' : '') }, q.text), bar(), v.sent >= 50 ? h('p', { class: 'hint' }, "That's the most you can send. Look at the big screen.") : answerPad(q, answer, picture), h('div', { class: 'votes', id: 'extras' })];
   }
   if (phase === 'drum') return say('Answers are in', 'Look at the big screen');
   if (phase === 'reveal') {
@@ -185,7 +190,7 @@ function runBar() {
   const i = $('.play:not(.old) .time i'); const now = [v.phase, v.q?.n, v.paused, Math.round((v.paused ? v.left : endAt) / 400)].join('|'); if (!i || (now === timing && i.getAnimations().length)) return; timing = now;
   i.getAnimations().forEach((a) => a.cancel()); const a = i.animate([{ transform: `scaleX(${Math.min(1, v.left / (v.total || 1))})` }, { transform: 'scaleX(0)' }], { duration: Math.max(1, v.left), fill: 'both' }); if (v.paused) a.pause();
 }
-function extras() { $('#extras')?.replaceChildren(h('p', { class: 'hint' }, v.sent ? `Sent ${v.sent} of 3` : 'You can send up to 3'), ...(v.posts || []).map((p) => h('button', { type: 'button', 'aria-pressed': p.mine, onclick: () => net.send({ t: 'vote', id: p.id }) }, h('span', {}, p.text), h('b', {}, p.votes)))); }
+function extras() { $('#extras')?.replaceChildren(h('p', { class: 'hint' }, v.sent ? `You've sent ${v.sent}. Send as many as you like.` : 'Send as many as you like'), ...(v.posts || []).map((p) => h('button', { type: 'button', 'aria-pressed': p.mine, onclick: () => net.send({ t: 'vote', id: p.id }) }, h('span', {}, p.text), h('b', {}, p.votes)))); }
 
 const saved = store.get(SAVED); const link = new URLSearchParams(location.search).get('code');
 if (saved?.token && (!link || link === saved.code)) { show(h('div', { class: 'home' }, h('p', {}, 'Getting you back into the game…'))); join({ ...saved, quiet: true }); } else home();

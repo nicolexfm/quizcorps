@@ -7,7 +7,10 @@ import { badge } from './stage.js';
 
 // Up and down buttons for anyone who'd rather tap than drag.
 const arrows = (k, n, name, move) => h('span', { class: 'arrows' }, h('button', { type: 'button', 'aria-label': `Move ${name} up`, disabled: k === 0, onclick: () => move(k, k - 1) }, '↑'), h('button', { type: 'button', 'aria-label': `Move ${name} down`, disabled: k === n - 1, onclick: () => move(k, k + 1) }, '↓'));
-const sendBtn = (label, onclick) => h('button', { class: 'send big', type: 'button', onclick }, label);
+// Pressing Send must not close the phone keyboard first: that makes the screen jump and the tap misses,
+// so it took two presses. Holding focus where it is lets the first tap go straight through.
+const steady = (e) => e.preventDefault();
+const sendBtn = (label, onclick) => h('button', { class: 'send big', type: 'button', onclick, onpointerdown: steady, onmousedown: steady }, label);
 
 export function answerPad(q, answer, picture) {
   if (CHOICE.includes(q.type) && q.multi) {                    // several right answers: tick them, then send
@@ -68,7 +71,7 @@ export function answerPad(q, answer, picture) {
 function typingPad(q, answer) {
   const many = q.type === 'wordcloud' || q.type === 'qa';
   const input = h('input', { type: 'text', class: 'typebox', placeholder: q.type === 'qa' ? 'Your question' : q.type === 'wordcloud' ? 'One word' : 'Your answer', 'aria-label': 'Your answer', maxlength: q.type === 'qa' ? 120 : q.type === 'wordcloud' ? 24 : 60, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'send' });
-  const form = h('form', { class: 'pad', onsubmit: (e) => { e.preventDefault(); const v = input.value.trim(); if (!v) return input.focus(); answer(v); if (many) { input.value = ''; input.focus(); } } }, input, h('button', { class: 'send big' }, 'Send'));
+  const form = h('form', { class: 'pad', onsubmit: (e) => { e.preventDefault(); const v = input.value.trim(); if (!v) return input.focus(); answer(v); if (many) { input.value = ''; input.focus(); } } }, input, h('button', { class: 'send big', onpointerdown: steady, onmousedown: steady }, 'Send'));
   setTimeout(() => { if (input.isConnected && !input.closest('[data-preview]')) input.focus(); }, 50);
   return form;
 }
