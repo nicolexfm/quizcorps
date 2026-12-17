@@ -145,3 +145,15 @@ input[type=number] { appearance: textfield; } input::-webkit-inner-spin-button {
 .preview .list .grip { flex: none; display: flex; align-items: center; margin: 0 -.6cqw 0 -.6cqw; cursor: grab; opacity: .55; touch-action: none; } .preview .list .grip svg { width: max(14px, 1.8cqw); height: max(14px, 1.8cqw); } .preview .list .ans:hover .grip { opacity: 1; }
 .preview .list.sorting .ans:not(.dragging) { transition: transform .18s ease; } .preview .list .ans.dragging { z-index: 3; box-shadow: 0 10px 24px rgb(0 0 0 / .3); }
 .nearrow .dd.slidedd { width: auto; flex: none; gap: 1cqw; } .main.column > .btn.picadd { height: 15cqw; width: 36cqw; }
+/* drop pin: an oval or box area with stretch handles */
+.pinarea { position: absolute; cursor: move; background: rgb(233 177 47 / .2); box-shadow: 0 0 0 .3cqw var(--key); } .pinarea.oval { border-radius: 50%; } .pinarea.box { border-radius: .3cqw; }
+.pinpic.dragging .pinarea { background: rgb(233 177 47 / .32); }
+.pinarea .grow { position: absolute; width: 2cqw; height: 2cqw; margin: -1cqw; border-radius: 50%; background: #fff; border: .3cqw solid #191919; right: auto; top: auto; }
+.pinarea .gx { left: 100%; top: 50%; cursor: ew-resize; } .pinarea .gy { left: 50%; top: 100%; cursor: ns-resize; } .pinarea .gxy { left: 85.4%; top: 85.4%; cursor: nwse-resize; } .pinarea.box .gxy { left: 100%; top: 100%; }
+.pinrowctl { display: flex; align-items: center; gap: 1.2cqw; } .seg.small button { min-height: 0; height: max(26px, 3cqw); padding: 0 1.2cqw; font-size: max(11px, 1.3cqw); }
+/* Drop pin, drawn area */
+.pinpoly { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.pinpoly polygon { fill: rgb(233 177 47 / .25); stroke: var(--key); stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.pinpoly polygon.old { opacity: .35; }
+.pinpoly polyline { fill: none; stroke: var(--key); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; }
+.pinpic.drawmode { cursor: crosshair; }
