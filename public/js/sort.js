@@ -7,7 +7,7 @@ export function sortable(list, { handle, wholeItem = false, onMove }) {
     if (e.button) return;
     const grip = e.target.closest(handle);
     const item = [...list.children].find((x) => x.contains(e.target));
-    if (!item || (!grip && !(wholeItem && e.pointerType === 'mouse' && !e.target.closest('.tools')))) return;
+    if (!item || (!grip && !(wholeItem && e.pointerType === 'mouse' && !e.target.closest('.tools button:not(.grip)')))) return;   // the whole card drags, except its buttons
     if (grip) e.preventDefault();
 
     const items = [...list.children]; const from = items.indexOf(item); let to = from; let moving = false; let spin = 0; let last = e;

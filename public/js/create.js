@@ -117,7 +117,7 @@ const HOW = {
   multiple: 'Click an answer to type it. Tick the right one, or more than one if several are right.', truefalse: 'Tick whether the statement is true or false.',
   typeanswer: "Type the answer players need. Add other spellings that should also count. Capitals, accents and punctuation don't matter.", slider: 'Type the two ends, drag the marker to the right answer, and choose how close counts.',
   puzzle: 'Type the items in the right order. Players get them mixed up.', match: 'Type each pair. Players get the right side mixed up and match them again.',
-  pin: 'Add a picture, then drag the circle to the right spot.', sound: 'Add a short sound clip, then tick the right answer.', zoom: 'Add a picture and type the answer. The picture starts zoomed in and slowly zooms out.',
+  pin: 'Add a picture, then mark the right spot: an oval, a box, or draw your own shape.', sound: 'Add a short sound clip, then tick the right answer.', zoom: 'Add a picture and type the answer. The picture starts zoomed in and slowly zooms out.',
   tug: 'Teams pull the rope with right answers. In a solo game, players get new teams just for this question.', poll: 'No right answer. Everyone sees how the room voted.', wordcloud: 'Each player sends up to 3 words.',
   scale: 'Players pick 1 to 5. Name the two ends.', ranking: 'Players put the items in their own order.', qa: 'Players send questions and vote for the best ones.', info: 'A slide to read together. No answers.'
 };
@@ -238,26 +238,62 @@ function acceptEdit(q) {
   return h('div', { class: 'accepts' }, main, h('div', { class: 'accrow' }, alts, more));
 }
 
-// Drop pin: drag the circle to the right spot, and drag its edge to make it bigger or smaller.
+// Drop pin: the right area can be an oval, a box, or any shape you draw.
+// Oval and box: drag inside to move, drag the white handles to stretch, or click anywhere on the picture to move it there.
+// Draw: trace around the right spot with the mouse or a finger. Drag inside the shape to move it, or draw again to replace it.
+const SVGNS = 'http://www.w3.org/2000/svg';
+const inPoly = (x, y, pts) => { let inside = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i]; const [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside; } return inside; };
+const ovalPoints = (q) => Array.from({ length: 28 }, (_, k) => { const t = (k / 28) * Math.PI * 2; const c = Math.cos(t); const s = Math.sin(t);
+  const f = q.pinShape === 'box' ? 1 / Math.max(Math.abs(c), Math.abs(s)) : 1; return [Math.round((q.pinX + q.pinW * c * f) * 10) / 10, Math.round((q.pinY + q.pinH * s * f) * 10) / 10]; });
 function pinEdit(q, img, size, tools) {
-  const ring = h('span', { class: 'ring editring' }, h('span', { class: 'ringlabel' }, 'Correct area'), h('span', { class: 'grow', title: 'Drag to resize' }));
-  const pic = h('div', { class: 'picbox pinpic', style: size, role: 'application', 'aria-label': 'Click or drag to set the correct area' }, img, ring, tools);
-  const place = () => { Object.assign(ring.style, { left: q.pinX + '%', top: q.pinY + '%', width: q.pinR * 2 + '%', 'aspect-ratio': '1' }); };
+  if (q.pinW == null) { q.pinW = q.pinR || 12; q.pinH = Math.round((q.pinR || 12) * (q.ratio || 1.5)); }
+  const drawing = q.pinShape === 'draw'; if (drawing && !(q.pinPoly?.length >= 3)) q.pinPoly = ovalPoints({ ...q, pinShape: 'oval' });
+  const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+  const handle = (dir, label) => h('span', { class: 'grow ' + dir, title: label });
+  const area = h('span', { class: 'pinarea ' + (q.pinShape === 'box' ? 'box' : 'oval') }, h('span', { class: 'ringlabel' }, 'Correct area'), handle('gx', 'Drag to make it wider or narrower'), handle('gy', 'Drag to make it taller or shorter'), handle('gxy', 'Drag to change its size'));
+  const svg = document.createElementNS(SVGNS, 'svg'); svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('preserveAspectRatio', 'none'); svg.classList.add('pinpoly');
+  const shape = document.createElementNS(SVGNS, 'polygon'); const line = document.createElementNS(SVGNS, 'polyline'); svg.append(shape, line);
+  const pic = h('div', { class: 'picbox pinpic' + (drawing ? ' drawmode' : ''), style: size, role: 'application', 'aria-label': drawing ? 'Draw around the correct area' : 'Click or drag to set the correct area' }, img, drawing ? svg : area, tools);
+  const pts = (list) => list.map((p) => p.join(',')).join(' ');
+  const place = () => { if (drawing) { shape.setAttribute('points', pts(q.pinPoly)); line.setAttribute('points', ''); } else Object.assign(area.style, { left: q.pinX - q.pinW + '%', top: q.pinY - q.pinH + '%', width: q.pinW * 2 + '%', height: q.pinH * 2 + '%' }); };
   pic.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.phototools')) return; e.preventDefault(); pic.setPointerCapture(e.pointerId);
-    const sizing = e.target.classList.contains('grow'); const b = pic.getBoundingClientRect();
-    const go = (ev) => {
-      const x = ((ev.clientX - b.left) / b.width) * 100; const y = ((ev.clientY - b.top) / b.height) * 100;
-      if (sizing) q.pinR = Math.round(Math.min(30, Math.max(3, Math.hypot(x - q.pinX, (y - q.pinY) * (b.height / b.width)))));
-      else { q.pinX = Math.round(Math.min(100, Math.max(0, x))); q.pinY = Math.round(Math.min(100, Math.max(0, y))); }
-      place();
-    };
-    go(e); pic.classList.add('dragging');
-    const up = () => { pic.removeEventListener('pointermove', go); pic.classList.remove('dragging'); changed(); drawSide(); };
-    pic.addEventListener('pointermove', go); pic.addEventListener('pointerup', up, { once: true }); pic.addEventListener('pointercancel', up, { once: true });
+    const b = pic.getBoundingClientRect(); const at = (ev) => ({ x: clamp(((ev.clientX - b.left) / b.width) * 100, 0, 100), y: clamp(((ev.clientY - b.top) / b.height) * 100, 0, 100) });
+    const p0 = at(e); let go; let up;
+    if (drawing && inPoly(p0.x, p0.y, q.pinPoly)) {               // move the whole shape, keeping it on the picture
+      const start = q.pinPoly.map((p) => p.slice()); const xs = start.map((p) => p[0]); const ys = start.map((p) => p[1]);
+      go = (ev) => { const p = at(ev); const dx = clamp(p.x - p0.x, -Math.min(...xs), 100 - Math.max(...xs)); const dy = clamp(p.y - p0.y, -Math.min(...ys), 100 - Math.max(...ys)); q.pinPoly = start.map(([x, y]) => [Math.round((x + dx) * 10) / 10, Math.round((y + dy) * 10) / 10]); place(); };
+      up = () => {};
+    } else if (drawing) {                                         // draw a new shape; it only replaces the old one if it's big enough
+      const trail = [[p0.x, p0.y]]; shape.classList.add('old');
+      go = (ev) => { const p = at(ev); const [lx, ly] = trail[trail.length - 1]; if (Math.hypot(p.x - lx, p.y - ly) >= 0.8) trail.push([p.x, p.y]); line.setAttribute('points', pts(trail)); };
+      up = () => {
+        shape.classList.remove('old'); const xs = trail.map((p) => p[0]); const ys = trail.map((p) => p[1]);
+        if (trail.length >= 4 && Math.max(...xs) - Math.min(...xs) >= 3 && Math.max(...ys) - Math.min(...ys) >= 3) {
+          const step = Math.max(1, Math.ceil(trail.length / 100)); q.pinPoly = trail.filter((_, k) => k % step === 0).map(([x, y]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
+          q.pinX = Math.round((Math.min(...xs) + Math.max(...xs)) / 2); q.pinY = Math.round((Math.min(...ys) + Math.max(...ys)) / 2);
+        }
+        place();
+      };
+    } else {
+      const g = e.target.closest('.grow'); const dir = g ? ['gx', 'gy', 'gxy'].find((c) => g.classList.contains(c)) : ''; const inside = !g && e.target.closest('.pinarea');
+      const off = inside ? { x: p0.x - q.pinX, y: p0.y - q.pinY } : { x: 0, y: 0 };
+      go = (ev) => {
+        const p = at(ev);
+        if (dir) { if (dir !== 'gy') q.pinW = Math.round(clamp(Math.abs(p.x - q.pinX), 2, 50)); if (dir !== 'gx') q.pinH = Math.round(clamp(Math.abs(p.y - q.pinY), 2, 50)); }
+        else { q.pinX = Math.round(clamp(p.x - off.x, 0, 100)); q.pinY = Math.round(clamp(p.y - off.y, 0, 100)); }
+        place();
+      };
+      go(e); up = () => {};
+    }
+    pic.classList.add('dragging');
+    const end = () => { pic.removeEventListener('pointermove', go); pic.classList.remove('dragging'); up(); changed(); };
+    pic.addEventListener('pointermove', go); pic.addEventListener('pointerup', end, { once: true }); pic.addEventListener('pointercancel', end, { once: true });
   });
   place();
-  return h('div', { class: 'pinwrap' }, pic, h('small', { class: 'slidenote' }, 'Drag the circle to the right spot. Drag its edge to make it bigger or smaller.'));
+  const shapeBtn = (v, t) => h('button', { type: 'button', 'aria-pressed': (q.pinShape || 'oval') === v, onclick: () => { if (v === 'draw' && q.pinShape !== 'draw') q.pinPoly = ovalPoints(q); q.pinShape = v; changed(); drawMid(); } }, t);
+  const tip = drawing ? 'Draw around the right spot. Drag inside it to move it.' : 'Drag the area to the right spot. Drag the white handles to stretch it.';
+  return h('div', { class: 'pinwrap' }, pic, h('div', { class: 'pinrowctl' }, h('div', { class: 'seg small' }, shapeBtn('oval', 'Oval'), shapeBtn('box', 'Box'), shapeBtn('draw', 'Draw')), h('small', { class: 'slidenote' }, tip)));
 }
 
 // The slider, set up right on the slide: type the two ends, then drag the marker (or click the line) to the right answer.
@@ -319,7 +355,6 @@ function drawSide() {
     MULTI.includes(q.type) && (q.right.length > 1 ? field(`${q.right.length} right answers`, optionsOf(RULES), q.rule, (x) => { q.rule = x; changed(); drawMid(); drawSide(); }, {}, h('small', {}, { all: 'Players pick several. Missing one or picking a wrong one scores nothing.', half: 'Half points if they find some but not all. A wrong pick scores nothing.', any: 'Players pick one, and any right answer counts.' }[q.rule])) : h('small', {}, 'Tick more than one answer if several are right.')),
     (q.type === 'wordcloud' || q.type === 'qa') && h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: q.approve, onchange: set('approve') }), 'Let me check each one before it shows'),
     q.type === 'zoom' && h('label', {}, 'Starting zoom', h('input', { type: 'range', min: 2, max: 14, value: q.zoom, oninput: (e) => { q.zoom = Number(e.target.value); changed(); drawMid(); } })),
-    q.type === 'pin' && h('label', {}, 'Size of the correct spot', h('input', { type: 'range', min: 4, max: 30, value: q.pinR, oninput: (e) => { q.pinR = Number(e.target.value); changed(); drawMid(); } }), h('small', {}, 'You can also drag its edge on the slide')),
     !NO_SLIDE_PHOTOS.includes(q.type) && h('div', { class: 'fld' }, h('span', {}, 'Photos on this slide'),
       q.images.length > 0 && h('div', { class: 'thumbs' }, q.images.map((x, i) => h('div', {}, h('img', { src: x.src, alt: `Photo ${i + 1}` }), tool('crop', `Crop photo ${i + 1}`, async () => { const p = await cropBox(x.src, { biggest: 1000 }); if (p) { q.images[i] = p; changed(); all(); } }), tool('trash', `Remove photo ${i + 1}`, () => { q.images.splice(i, 1); changed(); all(); })))),
       q.images.length < 4 && choosePhoto(q.images.length ? 'Add another photo' : 'Add a photo', 0, (p) => { q.images.push(p); changed(); all(); })),

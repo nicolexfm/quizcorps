@@ -4,8 +4,9 @@ import { h, $, fmt, connect, stayAwake, store } from './util.js';
 import { CHOICE, TYPED, MODES, TYPES, TEAM_COLORS, NO_SLIDE_PHOTOS, problem } from './types.js';
 import { critter } from './critters.js';
 import { draft } from './quizfile.js';
-import { paintBackground, confetti, flame, badge, logo, svgEl, rays, tickMark, timerRing, wall, photos, fitAll } from './stage.js';
+import { paintBackground, confetti, flame, badge, logo, svgEl, rays, tickMark, timerRing, wall, photos, fit, fitAll } from './stage.js';
 import { sfx, soundOn, music } from './sounds.js';
+import { resultsScreen, seeAll } from './results.js';
 import { EASE, SPRING, play, enter, pop, leave, glide, countUp } from './motion.js';
 
 const box = $('#box'); const bg = h('div', { class: 'bg' }); let layer = h('div', { class: 'scene' }); const floats = h('div');
@@ -95,7 +96,7 @@ function act(id, move) {
   else if (move === 'shake') play(body, [{ rotate: '0deg' }, { rotate: '-14deg' }, { rotate: '12deg' }, { rotate: '-8deg' }, { rotate: '0deg' }], 650, { easing: 'ease-in-out' });
   else play(body, [{ translate: '0 0', easing: 'cubic-bezier(.2, .7, .4, 1)' }, { translate: '0 -60%', easing: 'cubic-bezier(.6, 0, .8, .4)' }, { translate: '0 0' }], 650);
   if (move === 'confetti') { const bits = h('div', { class: 'burst fx' }, Array.from({ length: 14 }, (_, i) => h('i', { style: { '--a': i * 26 + 'deg', background: ['#C8371F', '#E9B12F', '#5B7BE8', '#EFE9DC'][i % 4] } }))); el.append(bits); setTimeout(() => bits.remove(), 1000); }
-  sfx.pop();
+  if (v.phase === 'lobby') sfx.pop();                          // quiet during the game: only the waiting room makes a sound
 }
 
 function lobby() {
@@ -199,20 +200,21 @@ function question(q) {
   const p = v.q; const choice = CHOICE.includes(p.type); const order = p.type === 'puzzle' || p.type === 'ranking'; const pics = NO_SLIDE_PHOTOS.includes(p.type) ? [] : q.images || []; const posting = p.type === 'wordcloud' || p.type === 'qa';
   const count = h('span', { class: 'counter' });
   // Two spots: "main" stays put (picture, slider, list), and "foot" holds messages that change.
-  if (pics.length) layer.classList.add(choice ? 'picstrip' : 'picabove');
+  if (pics.length) layer.classList.add(choice ? 'picstrip' : 'picabove'); else if (p.type === 'wordcloud') layer.classList.add('clouding');     // a word cloud gets the whole middle
   const main = h('div', { class: 'main' }); const foot = h('div', { class: 'foot' }); const mid = h('div', { class: 'mid ' + (choice ? 'strip' : 'tall') }, main, foot);
-  layer.append(h('div', { class: 'ask' }, enter(h('h1', { class: 'qtext big', 'data-fit': pics.length ? '10.4,5' : '16.4,6.2' }, p.text)), pop(timer(), 150)), mid, count);
+  layer.append(h('div', { class: 'ask' }, enter(h('h1', { class: 'qtext big', 'data-fit': pics.length || p.type === 'wordcloud' ? '10.4,5' : '16.4,6.2' }, p.text)), pop(timer(), 150)), mid, count);
   if (pics.length) { const set = photos(pics, choice ? (p.type === 'sound' || p.type === 'tug' ? 50 : 88) : 88, choice ? 22.6 : 14); if (choice) { main.append(set); } else mid.prepend(set); enter(set, 160); }
   const tell = (...kids) => { [...foot.children].forEach((x) => leave(x, 200)); const el = h('div', { class: 'says' }, kids); foot.append(el); enter(el, 120, 14); };
   const faces = (n) => h('div', { class: 'faces' }, v.players.filter((x) => x.on).slice(0, n).map((x, i) => { const ok = x.mark > 0; return pop(h('div', {}, h('img', { class: 'react ' + (ok ? 'dance' : 'sulk'), src: critter(x.kind, ok ? 'cheer' : 'sulk'), alt: `${x.name} ${ok ? 'got it' : 'missed it'}` })), 250 + i * 60); }));
   const answer = (i, text, ...more) => h('div', { class: `ans c${i}${text.length > 34 ? ' long' : ''}` }, badge(i), h('span', { class: 'tx' }, h('span', { 'data-fit': `${choice ? (pics.length ? 4.4 : 5.4) : pics.length ? 4.2 : 5.8},${choice ? 2.8 : 3}`, style: { display: 'block' } }, text)), more);
   const on = {};                                               // what happens at each phase
+  let tugFlag = null; const flag0 = () => tugFlag;
 
   if (choice) {
     const boxes = p.opts.map((o, i) => enter(answer(i, o), 200 + i * 80)); layer.append(h('div', { class: 'answers' }, boxes));
     let flag = null;
     if (p.type === 'tug') {
-      if (v.pull) { flag = tugOfWar(v.pull); main.append(enter(flag.el, 150)); refresh = () => v.pull && flag.update(v.pull); }
+      if (v.pull) { flag = tugFlag = tugOfWar(v.pull); main.append(enter(flag.el, 150)); refresh = () => v.pull && flag.update(v.pull); }
       else later(300, () => tell(h('div', { class: 'chip big' }, 'Not enough players for teams, so this one counts as a normal question')));
     }
     on.ask = () => { if (p.type !== 'sound') return; clip = new Audio(q.sound); const go = () => { clip.currentTime = 0; clip.play().catch(() => {}); }; go(); tell(h('button', { type: 'button', class: 'btn gold big', style: { 'font-size': '2.4cqw', padding: '1cqw 2cqw' }, onclick: go }, 'Play it again')); };
@@ -266,6 +268,13 @@ function question(q) {
     on.reveal = () => { const r = v.result; const top = Math.max(1, ...r.votes); leave(hold); main.append(h('div', { class: 'bars big' }, r.votes.map((n, i) => { const bar = h('i', { style: { height: (n / top) * (pics.length ? 11 : 19) + 'cqw' } }); const num = h('span', {}, n); play(bar, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], 800, { delay: i * 70 }); return h('div', {}, enter(num, 500 + i * 70, 0), bar, i + 1, h('small', {}, i === 0 ? p.opts[0] : i === 4 ? p.opts[1] : '')); }))); };
   } else posts(main, p.type);
 
+  // After the drumroll: the results screen takes over below the question (word clouds and audience questions keep their board).
+  if (!posting) on.reveal = () => {
+    if (flag0()) flag0().update(v.pull);
+    layer.classList.add('resulting'); const qt = layer.querySelector('.qtext'); qt.dataset.fit = '10.4,5'; fit(qt, 10.4, 5);
+    [mid, count, layer.querySelector('.answers')].forEach((x) => x && leave(x, 220));
+    later(160, () => { const el = resultsScreen(layer, p, q, v.result); layer.append(el); fitAll(el); });
+  };
   const inner = refresh;
   refresh = () => { inner(); count.textContent = v.phase !== 'ask' ? '' : `${v.players.filter((x) => x.done).length} of ${v.players.filter((x) => x.on).length} ${posting ? 'have sent one' : 'answered'}`; };
   step = () => {
@@ -280,26 +289,82 @@ const usable = (q) => q.prompts.filter((x, i) => q.opts[i].trim() && (x.text.tri
 
 // Word cloud and audience questions. Click one to take it off the screen.
 function posts(main, type) {
-  const hint = h('div', { class: 'says' }, h('div', { class: 'wait big' }, 'Send yours now')); const board = h('div', { class: type === 'qa' ? 'list' : 'cloud big' }); main.append(hint, board);
+  const hint = h('div', { class: 'says' }, h('div', { class: 'wait big' }, 'Send yours now')); const board = h('div', { class: type === 'qa' ? 'list' : 'cloud big' }); main.append(hint, board); if (type !== 'qa') board.append(cloudShape());
   const items = new Map(); let sig = ''; const hide = (ids) => ids.forEach((post) => send('post', { post, ok: false }));
+  const more = h('button', { type: 'button', class: 'btn cloudmore', hidden: true }); if (type !== 'qa') main.append(more);
   refresh = () => {
     const now = v.phase + JSON.stringify(v.posts); if (now === sig) return; sig = now;
-    const ok = v.posts.filter((x) => x.ok); hint.hidden = ok.length > 0; if (v.phase !== 'ask') hint.firstChild.textContent = 'Nothing was sent';
-    let all;
-    if (type === 'qa') all = ok.slice().sort((a, b) => b.votes - a.votes).slice(0, 5).map((x) => ({ key: x.id, text: x.text, ids: [x.id], votes: x.votes }));
-    else { const words = new Map(); ok.forEach((x) => { const k = x.text.toLowerCase(); const w = words.get(k) || { key: k, text: x.text, ids: [] }; w.ids.push(x.id); words.set(k, w); }); all = [...words.values()].slice(-40); }
-    const most = Math.max(1, ...all.map((w) => w.ids.length)); const scale = all.length > 24 ? 0.6 : all.length > 12 ? 0.8 : 1; const fresh = [];
-    glide(() => items.values(), () => {
-      const keep = new Set(all.map((x) => x.key)); for (const [k, el] of items) if (!keep.has(k)) { el.remove(); items.delete(k); }
-      all.forEach((x) => {
-        let el = items.get(x.key);
-        if (!el) { el = h('button', { type: 'button', class: type === 'qa' ? 'post' : '', title: 'Click to remove' }, h('span', {}, x.text), type === 'qa' && h('b')); items.set(x.key, el); fresh.push(el); }
-        el.onclick = () => hide(x.ids);
-        if (type === 'qa') { el.lastChild.textContent = x.votes; board.append(el); } else { el.style.fontSize = (3.4 + 5 * (most > 1 ? (x.ids.length - 1) / (most - 1) : 0.3)) * scale + 'cqw'; if (!el.isConnected) board.append(el); }
+    const ok = v.posts.filter((x) => x.ok); hint.hidden = ok.length > 0; board.querySelector('.cloudshape')?.classList.toggle('on', ok.length > 0); if (v.phase !== 'ask') hint.firstChild.textContent = 'Nothing was sent';
+    if (type === 'qa') {
+      const all = ok.slice().sort((a, b) => b.votes - a.votes).slice(0, 5).map((x) => ({ key: x.id, text: x.text, ids: [x.id], votes: x.votes })); const fresh = [];
+      glide(() => items.values(), () => {
+        const keep = new Set(all.map((x) => x.key)); for (const [k, el] of items) if (!keep.has(k)) { el.remove(); items.delete(k); }
+        all.forEach((x) => { let el = items.get(x.key); if (!el) { el = h('button', { type: 'button', class: 'post', title: 'Click to remove' }, h('span', {}, x.text), h('b')); items.set(x.key, el); fresh.push(el); } el.onclick = () => hide(x.ids); el.lastChild.textContent = x.votes; board.append(el); });
       });
-    });
+      fresh.forEach((el) => pop(el)); return;
+    }
+    // Word cloud: the same word from different people counts once, bigger the more it was sent.
+    const words = new Map(); ok.forEach((x) => { const k = x.text.trim().toLowerCase(); const w = words.get(k) || { key: k, text: x.text.trim(), ids: [] }; w.ids.push(x.id); words.set(k, w); });
+    const every = [...words.values()].sort((a, b) => b.ids.length - a.ids.length || a.key.localeCompare(b.key)); const shown = every.slice(0, CLOUD_MOST);
+    const keep = new Set(shown.map((x) => x.key)); for (const [k, el] of items) if (!keep.has(k)) { el.remove(); items.delete(k); }
+    const fresh = [];
+    shown.forEach((x) => { let el = items.get(x.key); if (!el) { el = h('button', { type: 'button', class: 'k' + (hash(x.key) % 4), title: 'Click to remove' }, x.text); items.set(x.key, el); board.append(el); fresh.push(el); } el.onclick = () => hide(x.ids); el.dataset.n = x.ids.length; });
+    layoutCloud(board, shown.map((x) => ({ el: items.get(x.key), n: x.ids.length, key: x.key })));
     fresh.forEach((el) => pop(el));
+    more.hidden = every.length <= CLOUD_MOST; more.textContent = `See all ${every.length} words`;
+    more.onclick = () => seeAll(layer, `All ${every.length} words`, `${v.q.text} Most sent first.`, every.map((x) => ({ t: x.text, n: x.ids.length })));
   };
+}
+const CLOUD_MOST = 60;                                         // more than this and the rest go behind "See all words"
+const hash = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+// Packs the words into a cloud shape: biggest first in the middle, the rest spiralling outward without touching.
+// Every word stays upright. The shape is a few overlapping bubbles with a flat bottom, stretched to fit the space,
+// so nothing ever hangs below it. If the words don't all fit, everything shrinks a little and tries again.
+const PUFFS = [[0.5, 0.5, 0.33], [0.31, 0.6, 0.23], [0.69, 0.6, 0.23], [0.15, 0.72, 0.15], [0.85, 0.72, 0.15], [0.37, 0.36, 0.21], [0.62, 0.31, 0.24]];   // x, y, size, as shares of the space
+const FLOOR = 0.9;                                             // the flat bottom of the cloud
+const inCloud = (u, v) => u >= 0 && u <= 1 && v >= 0.02 && v <= FLOOR && PUFFS.some(([x, y, r]) => ((u - x) / r) ** 2 + ((v - y) / (r * 1.35)) ** 2 <= 1);
+// The soft cloud behind the words, drawn from the same bubbles the words are packed into.
+function cloudShape() {
+  const NS = 'http://www.w3.org/2000/svg'; const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('class', 'cloudshape'); svg.setAttribute('aria-hidden', 'true');
+  const clip = document.createElementNS(NS, 'clipPath'); clip.id = 'cloudfloor'; const r = document.createElementNS(NS, 'rect'); Object.entries({ x: -5, y: -5, width: 110, height: FLOOR * 100 + 5 + 2 }).forEach(([k, v]) => r.setAttribute(k, v)); clip.append(r);
+  const g = document.createElementNS(NS, 'g'); g.setAttribute('clip-path', 'url(#cloudfloor)');
+  PUFFS.forEach(([x, y, s]) => { const e = document.createElementNS(NS, 'ellipse'); Object.entries({ cx: x * 100, cy: y * 100, rx: s * 100 + 2, ry: s * 135 + 3 }).forEach(([k, v]) => e.setAttribute(k, v)); g.append(e); });
+  svg.append(clip, g); return svg;
+}
+// The soft cloud behind is stretched to hug the words, so a few words get a small cloud and many words a big one.
+function hug(board, boxes, W, H) {
+  const svg = board.querySelector('.cloudshape'); if (!svg || !boxes.length) return;
+  const l = Math.min(...boxes.map((b) => b.l)); const r = Math.max(...boxes.map((b) => b.r)); const t = Math.min(...boxes.map((b) => b.t)); const b = Math.max(...boxes.map((x) => x.b));
+  const w = (r - l) / 0.86; const hh = (b - t) / 0.78;      // the words fill the middle of the cloud, with room for its bumps
+  Object.assign(svg.style, { left: ((l + r) / 2 - w / 2) / W * 100 + '%', width: w / W * 100 + '%', top: (b + hh * 0.06 - hh * FLOOR) / H * 100 + '%', height: hh / H * 100 + '%' });
+}
+function layoutCloud(board, list) {
+  const W = board.clientWidth; const H = board.clientHeight; const stage = board.closest('.stage'); if (!W || !H || !stage) return;
+  const cq = stage.clientWidth / 100; const counts = list.map((x) => x.n); const most = Math.max(1, ...counts); const least = Math.min(...counts, most);
+  const same = most === least; const base = same ? (list.length <= 12 ? 4.2 : list.length <= 30 ? 3.2 : 2.4) : 0;
+  const fits = (b) => [[b.l, b.t], [b.r, b.t], [b.l, b.b], [b.r, b.b], [(b.l + b.r) / 2, b.t], [(b.l + b.r) / 2, b.b]].every(([x, y]) => inCloud(x / W, y / H));
+  const mid = { x: W / 2, y: H * 0.54 };
+  for (let scale = same ? 1 : 1.7, tries = 0; tries < 12; tries++, scale *= 0.9) {          // start big and shrink until everything fits, so the cloud fills its shape
+    const placed = []; let all = true;
+    for (const x of list) {
+      const size = Math.min(8.5, (same ? base : 1.8 + 6.2 * Math.sqrt((x.n - least) / (most - least))) * scale);   // never giant, even with only a few words
+      const was = x.el.style.fontSize; x.el.style.transition = 'none'; x.el.style.transform = 'none'; x.el.style.fontSize = size + 'cqw';
+      const w0 = x.el.offsetWidth; const h0 = x.el.offsetHeight; x.size = size + 'cqw';      // measured at the final size, then it eases there
+      x.el.style.fontSize = was; void x.el.offsetWidth; x.el.style.transition = ''; const bw = w0 + 0.4 * cq + h0 * 0.22; const bh = h0 * 0.9 + 0.3 * cq;   // a little more room side to side, so words never read as one
+      let spot = null;
+      for (let t = 0; t < 900 && !spot; t += 0.1) {
+        const r = 0.35 * cq * t; const cx = mid.x + r * Math.cos(t) * (W / H) * 0.9; const cy = mid.y + r * Math.sin(t) * 0.9;     // a spiral the shape of the space
+        if (r * (W / H) > W) break;
+        const box = { l: cx - bw / 2, t: cy - bh / 2, r: cx + bw / 2, b: cy + bh / 2 };
+        if (!fits(box)) continue;
+        if (!placed.some((o) => box.l < o.r && box.r > o.l && box.t < o.b && box.b > o.t)) spot = { box, cx, cy };
+      }
+      if (!spot) { all = false; break; }
+      placed.push(spot.box); x.spot = { left: spot.cx - w0 / 2, top: spot.cy - h0 / 2 };
+    }
+    if (all || tries === 11) { hug(board, placed, W, H); list.forEach((x) => { x.el.hidden = !x.spot; if (x.spot) { x.el.style.left = (x.spot.left / W) * 100 + '%'; x.el.style.top = (x.spot.top / H) * 100 + '%'; x.el.style.fontSize = x.size; } x.spot = null; }); return; }
+    list.forEach((x) => { x.spot = null; });
+  }
 }
 
 // Everyone starts in their old place, then the rows glide into the new order while the points count up.

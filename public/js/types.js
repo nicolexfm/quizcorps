@@ -24,7 +24,7 @@ export const NO_SLIDE_PHOTOS = ['match', 'pin', 'zoom'];
 export const MARGINS = { none: 'Exact number only', low: 'Low (5%)', medium: 'Medium (10%)', high: 'High (20%)', max: 'Maximum (40%)' };
 export const MARGIN_SHARE = { none: 0, low: 0.05, medium: 0.1, high: 0.2, max: 0.4 };
 export function newQuestion(type = 'multiple', extra = {}) {
-  const q = { type, text: '', opts: ['', '', '', ''], right: [], rule: 'all', margin: 'medium', tugTeams: 2, time: 20, mode: 'points', accept: '', min: 0, max: 10, zoom: 7, photo: '', pic: '', ratio: 1.5, pinX: 50, pinY: 50, pinR: 12, sound: '', soundName: '', approve: false, images: [], prompts: [], body: '', note: '', ...extra };
+  const q = { type, text: '', opts: ['', '', '', ''], right: [], rule: 'all', margin: 'medium', tugTeams: 2, pinShape: 'oval', time: 20, mode: 'points', accept: '', min: 0, max: 10, zoom: 7, photo: '', pic: '', ratio: 1.5, pinX: 50, pinY: 50, pinR: 12, sound: '', soundName: '', approve: false, images: [], prompts: [], body: '', note: '', ...extra };
   return setType(q, type);
 }
 // Change a question's type and keep whatever still makes sense.
