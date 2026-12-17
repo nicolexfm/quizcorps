@@ -153,9 +153,10 @@ function screen() {
   if (phase === 'bet') {
     if (me.bet !== null) return say(`You bet ${fmt(me.bet)}`, 'Waiting for the others');
     const out = h('output', { class: 'big sliderval' });
-    const r = h('input', { type: 'range', min: 0, max: me.maxBet, step: 10, 'aria-label': 'Your bet', oninput: () => { out.textContent = fmt(r.value); } });
-    r.value = Math.round(me.maxBet / 20) * 10; out.textContent = fmt(r.value);
-    return h('div', { class: 'pad' }, h('div', { class: 'pq l' }, 'How many points will you bet? Get it right to win them. Get it wrong and you lose them.'), bar(), out, r, h('div', { class: 'ends' }, h('span', {}, '0'), h('span', {}, fmt(me.maxBet))), h('button', { type: 'button', class: 'send big', onclick: () => sendNow({ t: 'bet', n: q.n, v: Number(r.value) }) }, 'Place bet'));
+    let lastDraft = 0; const draft = () => { if (Date.now() - lastDraft < 200) return; lastDraft = Date.now(); net.send({ t: 'betdraft', n: q.n, v: Number(r.value) }); };
+    const r = h('input', { type: 'range', min: 0, max: me.maxBet, step: 10, 'aria-label': 'Your bet', oninput: () => { out.textContent = fmt(r.value); draft(); }, onchange: () => { lastDraft = 0; draft(); } });
+    r.value = Math.round(me.maxBet / 20) * 10; out.textContent = fmt(r.value); setTimeout(draft, 0);   // the slider counts as your bet if time runs out before you press "Place bet"
+    return h('div', { class: 'pad' }, h('div', { class: 'pq l' }, 'How many points will you bet? Get it right to win them. Get it wrong and you lose them. If time runs out, the slider is your bet.'), bar(), out, r, h('div', { class: 'ends' }, h('span', {}, '0'), h('span', {}, fmt(me.maxBet))), h('button', { type: 'button', class: 'send big', onclick: () => sendNow({ t: 'bet', n: q.n, v: Number(r.value) }) }, 'Place bet'));
   }
   if (phase === 'ask') {
     if (me.done && v.sent === undefined) {

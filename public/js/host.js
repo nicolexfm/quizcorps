@@ -6,7 +6,7 @@ import { critter } from './critters.js';
 import { draft } from './quizfile.js';
 import { paintBackground, confetti, flame, badge, logo, svgEl, rays, tickMark, timerRing, wall, photos, fit, fitAll } from './stage.js';
 import { sfx, soundOn, music } from './sounds.js';
-import { resultsScreen, seeAll } from './results.js';
+import { resultsScreen, seeAll, fitResults } from './results.js';
 import { EASE, SPRING, play, enter, pop, leave, glide, countUp } from './motion.js';
 
 const box = $('#box'); const bg = h('div', { class: 'bg' }); let layer = h('div', { class: 'scene' }); const floats = h('div');
@@ -77,9 +77,11 @@ function draw() {
 
 let people = new Map();                                        // player id -> their character on the stage right now
 function guy(p, tag = true) {
-  const el = h('button', { type: 'button', class: 'guy', title: p.name, onclick: () => person(p.id) }, h('div', { class: 'body' }, h('img', { class: 'bob', src: critter(p.kind), alt: '', style: { 'animation-delay': -Math.random() * 2 + 's' } })), tag && h('span', { class: 'tag' }, p.name));
+  const el = h('button', { type: 'button', class: 'guy', title: p.name, onclick: () => person(p.id) }, h('div', { class: 'body' }, h('img', { class: 'bob', src: critter(p.kind), alt: '', style: { 'animation-delay': -Math.random() * 2 + 's' } })), tag && nameTag(h('span', { class: 'tag' }), p.name));
   people.set(p.id, el); return el;
 }
+// Long names get smaller letters so the whole name fits under the character.
+function nameTag(el, name) { el.textContent = name; el.style.setProperty('--k', Math.min(1, 10 / Math.max(1, name.length)).toFixed(2)); return el; }
 // Someone tapped a move on their phone. If their character isn't on stage, it pops up from the bottom.
 function act(id, move) {
   const p = v?.players.find((x) => x.id === id); if (!p) return;
@@ -88,7 +90,7 @@ function act(id, move) {
     if (['lobby', 'podium'].includes(v.phase)) return;          // everyone who fits is already on stage
     // Five places along the bottom, between the answer count and the join code.
     const spot = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5).find((n) => !floats.querySelector(`[data-spot="${n}"]`)); if (spot === undefined) return;
-    el = h('div', { class: 'guy visitor', 'data-spot': String(spot), style: { left: 18 + spot * 8 + 'cqw' } }, h('div', { class: 'body' }, h('img', { src: critter(p.kind, 'cheer'), alt: '' })), h('span', { class: 'tag' }, p.name));
+    el = h('div', { class: 'guy visitor', 'data-spot': String(spot), style: { left: 18 + spot * 8 + 'cqw' } }, h('div', { class: 'body' }, h('img', { src: critter(p.kind, 'cheer'), alt: '' })), nameTag(h('span', { class: 'tag' }), p.name));
     floats.append(el); people.set(id, el); play(el, [{ transform: 'translateY(13cqw)' }, { transform: 'none' }], 420);
     wait = 400;                                                  // the first move waits until they've popped up, so it isn't missed
   }
@@ -114,7 +116,7 @@ function lobby() {
     h('div', { class: 'lobby' }, enter(h('div', {}, h('div', { class: 'at big' }, `Join at ${location.host}`), h('div', { class: 'big code' }, v.code.slice(0, 3) + ' ' + v.code.slice(3)), h('div', { class: 'quiz' }, quiz.title))), enter(h('img', { class: 'qr', src: `/qr?path=${encodeURIComponent('/?code=' + v.code)}`, alt: 'QR code to join the game' }), 120)),
     wait, crowd, total);
   refresh = () => {
-    const now = JSON.stringify([v.teams, v.players.map((p) => [p.id, p.kind, p.team, p.on])]); if (now === sig) return; sig = now;
+    const now = JSON.stringify([v.teams, v.players.map((p) => [p.id, p.name, p.kind, p.team, p.on])]); if (now === sig) return; sig = now;
     // With a big crowd, the first 60 stand on stage and the rest are counted.
     const here = v.players.slice().sort((a, b) => people.has(b.id) - people.has(a.id) || b.on - a.on).slice(0, MOST); const n = here.length; wait.hidden = n > 0; const fresh = [];
     const all = v.players.filter((p) => p.on).length; total.textContent = all ? `${all} ${all === 1 ? 'player' : 'players'}` : '';
@@ -133,6 +135,7 @@ function lobby() {
         if (!el) { el = guy(p); fresh.push(el); }
         if (el.parentNode !== home) home.append(el);
         const src = critter(p.kind); const img = el.querySelector('img'); if (img.getAttribute('src') !== src) { img.src = src; pop(img); }
+        const tg = el.querySelector('.tag'); if (tg && tg.textContent !== p.name) { nameTag(tg, p.name); el.title = p.name; pop(tg); }   // a new name shows straight away
         el.style.opacity = p.on ? 1 : 0.35;
       });
     });
@@ -192,7 +195,15 @@ function runClock() {
   const run = t.querySelector('.run'); run.getAnimations().forEach((a) => a.cancel()); if (!running) return;
   const part = Math.min(1, v.left / (v.total || 1)); const go = (el, frames) => { const a = el.animate(frames, { duration: Math.max(1, v.left), fill: 'both' }); if (v.paused) a.pause(); };
   go(run, [{ strokeDashoffset: 100 * (1 - part) }, { strokeDashoffset: 100 }]);
-  const z = layer.querySelector('.zoomer'); if (z && v.phase === 'ask') { z.getAnimations().forEach((a) => a.cancel()); go(z, [{ transform: `scale(${1 + (Number(z.dataset.zoom) - 1) * part})` }, { transform: 'scale(1)' }]); }
+  const z = layer.querySelector('.zoomer'); if (z && v.phase === 'ask') { z.getAnimations().forEach((a) => a.cancel()); go(z, zoomFrames(Number(z.dataset.zoom) || 7, 1 - part)); }
+}
+// Zoom reveal: the picture zooms out at an even pace to the eye (each second takes away the same share),
+// and is fully zoomed out once three quarters of the time is gone, so everyone gets a good look at the whole picture.
+const ZOOM_DONE = 0.75;
+function zoomFrames(zoom, from) {
+  const at = (f) => Math.pow(zoom, 1 - Math.min(1, f / ZOOM_DONE));
+  const frames = []; for (let k = 0; k <= 16; k++) { const f = from + ((1 - from) * k) / 16; frames.push({ offset: k / 16, transform: `scale(${at(f).toFixed(4)})` }); }
+  return frames;
 }
 setInterval(() => {
   const t = layer.querySelector('.timer'); if (!t || !v || !['ask', 'bet'].includes(v.phase)) return;
@@ -280,7 +291,7 @@ function question(q) {
     if (flag0()) flag0().update(v.pull);
     layer.classList.add('resulting'); const qt = layer.querySelector('.qtext'); qt.dataset.fit = '10.4,5'; fit(qt, 10.4, 5);
     [mid, count, layer.querySelector('.answers')].forEach((x) => x && leave(x, 220));
-    later(160, () => { const el = resultsScreen(layer, p, q, v.result); layer.append(el); fitAll(el); });
+    later(160, () => { const el = resultsScreen(layer, p, q, v.result); layer.append(el); fitResults(el); });
   };
   const inner = refresh;
   refresh = () => { inner(); count.textContent = v.phase !== 'ask' ? '' : `${v.players.filter((x) => x.done).length} of ${v.players.filter((x) => x.on).length} ${posting ? 'have sent one' : 'answered'}`; };
@@ -404,7 +415,7 @@ function podium(_, first) {
     const p = list[k]; if (!p) return { k, el: h('div') };
     const stars = teams ? v.players.filter((x) => x.team === p.team).slice(0, 4) : [p];
     const who = h('div', { class: `who n${stars.length}` }, stars.map((x) => { const el = guy(x, teams); el.querySelector('img').src = critter(x.kind, 'cheer'); return el; }));
-    const el = h('div', { class: `place down p${k}` }, who, h('div', { class: 'step big' }, h('div', { class: 'pl' }, k + 1), h('div', { class: 'nm' }, p.name), h('div', { class: 'pts' }, `${fmt(p.score)} points`)));
+    const el = h('div', { class: `place down p${k}` }, who, h('div', { class: 'step big' }, h('div', { class: 'pl' }, k + 1), h('div', { class: 'nm', style: { '--k': Math.min(1, 9 / Math.max(1, p.name.length)).toFixed(2) } }, p.name), h('div', { class: 'pts' }, `${fmt(p.score)} points`)));
     return { k, stars, el, show: () => { el.classList.remove('down'); if (!first) play(el, [{ translate: '0 115%' }, { translate: '0 0' }], 900, { easing: 'cubic-bezier(.2, 1.12, .4, 1)' }); } };
   });
   const up = new Set(steps.flatMap((s) => (s.stars || []).map((x) => x.id))); const others = v.players.filter((p) => !up.has(p.id)); const rest = others.slice(0, 26);

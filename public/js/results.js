@@ -23,7 +23,8 @@ function ring(got, count, words) {
 }
 // The right answer, big, in its own color and shape (or plain, for typed answers).
 function card(i, text, n, big = true) {
-  return h('div', { class: `rcard ${i === null ? 'plain' : 'c' + i}${big ? '' : ' small'}` }, i !== null && badge(i), h('span', { class: 'tx' }, h('span', { 'data-fit': big ? '6.4,4' : '4.4,2.8' }, text)), n !== undefined && h('span', { class: 'n' }, people(n)), tickMark());
+  const k = Math.max(0.55, Math.min(1, (big ? 15 : 22) / Math.max(1, String(text).length)));   // long answers get smaller letters so they stay on one line
+  return h('div', { class: `rcard ${i === null ? 'plain' : 'c' + i}${big ? '' : ' small'}` }, i !== null && badge(i), h('span', { class: 'tx' }, h('span', { 'data-fit': big ? `6.4,${(4 * k).toFixed(2)}` : `4.4,${(2.8 * k).toFixed(2)}` }, text)), n !== undefined && h('span', { class: 'n' }, people(n)), tickMark());
 }
 const tag = (text, n, i) => h('span', { class: 'rtag' }, i !== undefined && i !== null && badge(i), h('span', { class: 'tx' }, text), n !== undefined && h('b', {}, fmt(n)));
 const tags = (list) => h('div', { class: 'rtags' }, list);
@@ -84,7 +85,11 @@ export function resultsScreen(stage, p, q, r) {
   [...el.querySelector('.rside').children].forEach((x, k) => enter(x, 300 + k * 90));
   return el;
 }
-export const fitResults = (el) => fitAll(el);
+// After sizing for height, any answer still too wide for its box shrinks until the whole answer shows on one line.
+export function fitResults(el) {
+  fitAll(el);
+  el.querySelectorAll('.rcard .tx > span').forEach((t) => { const box = t.parentElement; let size = parseFloat(t.style.fontSize) || 4; while (t.scrollWidth > box.clientWidth + 1 && size > 1.4) { size -= 0.15; t.style.fontSize = size + 'cqw'; } });
+}
 
 const rowOf = (text, i) => h('div', { class: `rrow c${i % 4}` }, h('span', { class: 'num' }, i + 1), badge(i % 4), h('span', { class: 'tx' }, text));
 
