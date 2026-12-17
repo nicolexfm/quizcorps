@@ -201,3 +201,13 @@
 .cloud .cloudshape.on { opacity: 1; } .cloud .cloudshape g { fill: rgb(var(--tint)); opacity: .06; }
 .rcard .tx { overflow-wrap: break-word; }                      /* only split a word if it can't fit on its own line */
 .rzoom img { width: 18cqw; } .rzoom .rcard { font-size: 3.2cqw; }
+.tag { font-size: max(.8cqw, calc(var(--w, 7cqw) * .17 * var(--k, 1))); }   /* long names shrink instead of being cut off */
+.visitor .tag { font-size: calc(1cqw * max(var(--k, 1), .7)); }
+/* The podium steps keep the same widths whatever the names; long names get smaller letters instead. */
+.podium { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); } .place { min-width: 0; }
+.step .nm { font-size: calc(3cqw * var(--k, 1)); } .p0 .step .nm { font-size: calc(3.8cqw * var(--k, 1)); }
+.who .guy { min-width: 0; } .who .tag { max-width: 100%; }
+.crowd .tag { max-width: 170%; }   /* a name can stick out a little past its character rather than be cut off */
+.rzoom img { width: 15cqw; } .rzoom .rcard { font-size: 2.8cqw; } .rzoom .rcard .tx { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rcard .tx { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* long answers shrink to stay on one line */
+.rcard .tx > span { display: block; white-space: nowrap; }
