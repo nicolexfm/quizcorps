@@ -101,3 +101,17 @@ body.good::before, body.bad::before { filter: invert(1); }
 .pad input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 38px; height: 38px; margin-top: -13px; border-radius: 50%; background: var(--key); border: 5px solid var(--bg); box-shadow: 0 0 0 2px var(--key), 0 4px 10px rgb(0 0 0 / .25); }
 .pad input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: var(--key); border: 5px solid var(--bg); box-shadow: 0 0 0 2px var(--key), 0 4px 10px rgb(0 0 0 / .25); }
 .pad input[type=range]:active::-webkit-slider-thumb { transform: scale(1.1); }
+/* The waiting room and the character screen fit the phone: no scrolling to find "Change name or character" or "Save". */
+.play.lobbyfit { height: 100dvh; min-height: 0; overflow: hidden; gap: 10px; }
+.play.lobbyfit .fill { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.play.lobbyfit .waiting { min-height: 0; gap: 10px; }
+.play.lobbyfit .scene1 { flex: 1 1 0; height: auto; min-height: 140px; }
+.play.lobbyfit .sun { --s: min(230px, 30dvh); width: var(--s); height: var(--s); margin-left: calc(var(--s) / -2); bottom: min(40px, 4dvh); }
+.play.lobbyfit .scene1 .star img { height: min(200px, 24dvh); } .play.lobbyfit .scene1 .star { margin-bottom: -2.4dvh; }
+.play.lobbyfit .plinth { font-size: clamp(18px, 3.2dvh, 26px); padding: min(12px, 1.4dvh) 20px; }
+.play.lobbyfit .faces1 { min-height: 0; } .play.lobbyfit .faces1 img { width: min(46px, 5.4dvh); } .play.lobbyfit .others .hint { margin: 0 0 2px; }
+.play.lobbyfit .tip1 { min-height: 0; }
+.play.lobbyfit .studio { min-height: 0; gap: 10px; } .play.lobbyfit .studio > .pq { margin: 0; }
+.play.lobbyfit .studio > .star img { height: min(170px, 17dvh); }
+.play.lobbyfit .picks { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+.namerow { display: flex; align-items: center; gap: 10px; font-weight: 700; } .namerow span { flex: none; } .namerow .typebox { flex: 1; min-width: 0; padding: 10px 12px; font-size: 18px; }

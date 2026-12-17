@@ -27,7 +27,7 @@
 .group { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-end; gap: .8cqw; min-width: 0; } .teams .group { align-content: flex-start; border-top: .4cqw solid; padding-top: .8cqw; } .teamname { width: 100%; text-align: center; font-size: 2.4cqw; }
 .guy { position: relative; width: var(--w, 7cqw); padding: 0; border: 0; background: none; text-align: center; line-height: 1; } .guy img { display: block; width: 100%; } .guy .body { width: 82%; margin: 0 auto; }
 /* small, with the name beside the face, so they stay in the strip under the answers */
-.visitor { position: absolute; bottom: .7cqw; width: 7.8cqw; display: flex; align-items: center; gap: .3cqw; animation: visit 2.6s ease-in-out both; pointer-events: none; } .visitor .body { flex: none; width: 3.3cqw; margin: 0; } .visitor .tag { min-width: 0; padding: .25cqw .4cqw; font-size: 1cqw; }
+.visitor { position: absolute; bottom: .7cqw; width: 7.8cqw; display: flex; align-items: center; gap: .3cqw; pointer-events: none; } .visitor .body { flex: none; width: 3.3cqw; margin: 0; } .visitor .tag { min-width: 0; padding: .25cqw .4cqw; font-size: 1cqw; }
 .tag { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: .25cqw .7cqw; border-radius: .3cqw; background: var(--fg); color: var(--bg); font-size: max(1cqw, calc(var(--w, 7cqw) * .17)); font-weight: 700; }
 .burst { position: absolute; left: 50%; top: 35%; } .burst i { position: absolute; width: .8cqw; height: .8cqw; transform: rotate(var(--a)); animation: burst .85s ease-out forwards; }
 
@@ -154,7 +154,7 @@
 .rteam .bar { height: 1.8cqw; border-radius: .3cqw; background: rgb(var(--tint) / .12); overflow: hidden; } .rteam .bar i { display: block; height: 100%; background: var(--fg); }
 .rzoom { display: flex; align-items: center; gap: 2.4cqw; } .rzoom img { flex: none; width: 22cqw; max-height: 28cqw; object-fit: contain; border-radius: .4cqw; } .rzoom .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1.2cqw; }
 .rslider-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 1.6cqw; } .rslider-top .big { font-size: 5.4cqw; font-weight: 900; line-height: 1; }
-.rplot { position: relative; height: 20cqw; margin: 0 1.2cqw 3.4cqw; }
+.rplot { position: relative; height: 14cqw; margin: 0 1.2cqw 3.4cqw; }
 .rplot .axis { position: absolute; left: 0; right: 0; bottom: 0; height: .4cqw; border-radius: .2cqw; background: var(--fg); }
 .rplot .band { position: absolute; top: 0; bottom: 0; border-radius: .4cqw; background: rgb(233 177 47 / .22); box-shadow: inset 0 0 0 .15cqw var(--key); }
 .rplot .stack { position: absolute; bottom: .8cqw; translate: -50% 0; display: flex; flex-direction: column-reverse; align-items: center; gap: .15cqw; }
@@ -199,3 +199,5 @@
 .rpin .area.drawn polygon { fill: rgb(233 177 47 / .22); stroke: var(--key); stroke-width: 3.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .cloud .cloudshape { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; opacity: 0; transition: opacity .6s, left .7s, top .7s, width .7s, height .7s; }
 .cloud .cloudshape.on { opacity: 1; } .cloud .cloudshape g { fill: rgb(var(--tint)); opacity: .06; }
+.rcard .tx { overflow-wrap: break-word; }                      /* only split a word if it can't fit on its own line */
+.rzoom img { width: 18cqw; } .rzoom .rcard { font-size: 3.2cqw; }
